@@ -4,62 +4,69 @@ import 'package:intl/intl.dart';
 import '../controllers/record_controller.dart';
 import '../data/models/loan_model.dart';
 import '../data/models/record_model.dart';
-import '../utils/colors.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import '../widgets/loan_widgets.dart';
+import '../widgets/ui.dart';
 
 class LoansPage extends StatelessWidget {
-  const LoansPage({super.key});
+  /// Shown as the Loans tab rather than opened on its own.
+  final bool embedded;
+  final VoidCallback? onOpenProfile;
+
+  const LoansPage({super.key, this.embedded = false, this.onOpenProfile});
 
   @override
   Widget build(BuildContext context) {
     final record = Get.find<RecordController>();
 
-    return Scaffold(
-      backgroundColor: MyColors.appBg,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: MyColors.appColor,
-        title: const Text(
-          'Loans',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-          ),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: Obx(() {
-        final error = record.loansError.value;
-        if (record.loansLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(color: MyColors.appColor),
-          );
-        }
-        if (error != null) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(error, textAlign: TextAlign.center),
-            ),
-          );
-        }
-
-        final loans = record.loans.toList();
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 20),
-          children: [
-            _LoanSummary(loans: loans),
-            if (loans.isEmpty)
-              const _EmptyLoans()
-            else
-              for (final loan in loans)
-                _LoanCard(key: ValueKey(loan.id), loan: loan),
-          ],
+    final body = Obx(() {
+      final error = record.loansError.value;
+      if (record.loansLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (error != null) {
+        return EmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Loans could not be loaded',
+          message: error,
         );
-      }),
+      }
+
+      final loans = record.loans.toList();
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 48),
+        children: [
+          _LoanSummary(loans: loans),
+          const SizedBox(height: 24),
+          SectionHeader(
+            'Borrowers',
+            badge: loans.length == 1 ? '1 loan' : '${loans.length} loans',
+          ),
+          const SizedBox(height: 10),
+          if (loans.isEmpty)
+            const EmptyState(
+              icon: Icons.handshake_outlined,
+              title: 'No loans yet',
+              message: 'Choose Loan when you add a transaction.',
+            )
+          else
+            for (final loan in loans)
+              Padding(
+                key: ValueKey(loan.id),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _LoanCard(loan: loan),
+              ),
+        ],
+      );
+    });
+
+    if (!embedded) return PushedPage(title: 'Loans', body: body);
+    return Column(
+      children: [
+        AppHeader(title: 'Loans', onProfile: onOpenProfile),
+        Expanded(child: body),
+      ],
     );
   }
 }
@@ -77,99 +84,60 @@ class _LoanSummary extends StatelessWidget {
       0.0,
       (total, loan) => total + loan.outstanding,
     );
+    final open = loans.where((loan) => !loan.isSettled).length;
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [MyColors.appColor, Color(0xFF674ABB)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: MyColors.appColor.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return GlowCard(
+      glow: AppColors.loan,
+      secondGlow: AppColors.primary,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Outstanding',
-            style: TextStyle(color: Colors.white70, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tk ${outstanding.toStringAsFixed(2)}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 24),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _summaryItem('Given', given, Icons.call_made_rounded),
-              Container(width: 1, height: 40, color: Colors.white24),
-              _summaryItem('Repaid', repaid, Icons.call_received_rounded),
+              const Dot(color: AppColors.loan),
+              const SizedBox(width: 6),
+              Text('OUTSTANDING', style: AppText.labelXs()),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryItem(String label, double value, IconData icon) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 16, color: Colors.white70),
-            const SizedBox(width: 4),
-            Text(label, style: const TextStyle(color: Colors.white70)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Tk ${value.toStringAsFixed(0)}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _EmptyLoans extends StatelessWidget {
-  const _EmptyLoans();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 32, 32, 0),
-      child: Column(
-        children: [
-          Icon(Icons.handshake_rounded, size: 80, color: Colors.grey[300]),
-          const SizedBox(height: 16),
-          const Text(
-            'No loans yet',
-            style: TextStyle(color: Colors.black54, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Choose Loan when you add a transaction on the dashboard.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black38),
+          const SizedBox(height: 10),
+          BigAmount(outstanding),
+          const SizedBox(height: 2),
+          Text(switch (open) {
+            0 => 'No open loans',
+            1 => '1 open loan awaiting repayment',
+            _ => '$open open loans awaiting repayment',
+          }, style: AppText.bodySm()),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: StatPillar(
+                  icon: Icons.call_made_rounded,
+                  label: 'Given',
+                  value: taka(given, decimals: false),
+                  color: AppColors.loan,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: StatPillar(
+                  icon: Icons.call_received_rounded,
+                  label: 'Repaid',
+                  value: taka(repaid, decimals: false),
+                  color: AppColors.income,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: StatPillar(
+                  icon: Icons.handshake_outlined,
+                  label: 'Open',
+                  value: '$open of ${loans.length}',
+                  color: AppColors.primary,
+                  valueColor: AppColors.onSurface,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -180,15 +148,14 @@ class _EmptyLoans extends StatelessWidget {
 class _LoanCard extends StatelessWidget {
   final LoanModel loan;
 
-  const _LoanCard({super.key, required this.loan});
+  const _LoanCard({required this.loan});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -198,45 +165,55 @@ class _LoanCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(999),
                   // Hidden from screen readers: the amounts below say the same.
                   child: ExcludeSemantics(
                     child: LinearProgressIndicator(
                       value: loan.progress,
                       minHeight: 6,
-                      backgroundColor: Colors.grey[200],
-                      color: Colors.green,
+                      backgroundColor: AppColors.surfaceHigh,
+                      color: AppColors.income,
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _amount('Given', loan.amount, Colors.black87),
-                    _amount('Repaid', loan.repaid, Colors.green),
-                    _amount('Left', loan.outstanding, Colors.deepOrange),
+                    _amount(
+                      'Given',
+                      loan.amount,
+                      AppColors.onSurface,
+                      CrossAxisAlignment.start,
+                    ),
+                    _amount(
+                      'Repaid',
+                      loan.repaid,
+                      AppColors.income,
+                      CrossAxisAlignment.center,
+                    ),
+                    _amount(
+                      'Left',
+                      loan.outstanding,
+                      AppColors.loan,
+                      CrossAxisAlignment.end,
+                    ),
                   ],
                 ),
                 if (!loan.isSettled) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => Get.dialog(_RepaymentDialog(loan: loan)),
-                      icon: const Icon(Icons.payments_outlined, size: 18),
-                      label: const Text('Receive Payment'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: MyColors.appColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: () => Get.dialog(_RepaymentDialog(loan: loan)),
+                    icon: const Icon(Icons.payments_outlined, size: 18),
+                    label: const Text('Receive Payment'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary.withValues(
+                        alpha: 0.15,
                       ),
+                      foregroundColor: AppColors.primary,
                     ),
                   ),
                 ],
@@ -253,40 +230,42 @@ class _LoanCard extends StatelessWidget {
   Widget _buildHeader() {
     return Row(
       children: [
+        const IconTile(Icons.person_outline_rounded, color: AppColors.primary),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 loan.borrower,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.headlineSm(),
               ),
               const SizedBox(height: 2),
               Text(
                 'Given ${DateFormat('dd MMM yyyy').format(loan.date)}',
-                style: const TextStyle(color: Colors.black54, fontSize: 12),
+                style: AppText.bodySm(),
               ),
             ],
           ),
         ),
         _StatusChip(status: loan.status),
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert, color: Colors.grey, size: 20),
+          tooltip: 'Options',
+          icon: const Icon(Icons.more_vert, size: 20, color: AppColors.outline),
           onSelected: (value) {
             if (value == 'edit') Get.dialog(_EditLoanDialog(loan: loan));
             if (value == 'delete') confirmDeleteEntry(loan.record);
           },
-          itemBuilder: (context) => const [
+          itemBuilder: (context) => [
             PopupMenuItem(
               value: 'edit',
               child: Row(
                 children: [
-                  Icon(Icons.edit_outlined, size: 18),
-                  SizedBox(width: 8),
-                  Text('Edit'),
+                  const Icon(Icons.edit_outlined, size: 18),
+                  const SizedBox(width: 10),
+                  Text('Edit', style: AppText.bodyMd()),
                 ],
               ),
             ),
@@ -294,9 +273,13 @@ class _LoanCard extends StatelessWidget {
               value: 'delete',
               child: Row(
                 children: [
-                  Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                  SizedBox(width: 8),
-                  Text('Delete', style: TextStyle(color: Colors.red)),
+                  const Icon(
+                    Icons.delete_outline,
+                    size: 18,
+                    color: AppColors.error,
+                  ),
+                  const SizedBox(width: 10),
+                  Text('Delete', style: AppText.bodyMd(color: AppColors.error)),
                 ],
               ),
             ),
@@ -306,46 +289,45 @@ class _LoanCard extends StatelessWidget {
     );
   }
 
-  Widget _amount(String label, double value, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.black54, fontSize: 12),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Tk ${value.toStringAsFixed(2)}',
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
+  Widget _amount(
+    String label,
+    double value,
+    Color color,
+    CrossAxisAlignment alignment,
+  ) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: alignment,
+        children: [
+          Text(label, style: AppText.labelXs(weight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              taka(value),
+              style: AppText.labelLg(
+                color: color,
+                weight: FontWeight.w700,
+                tabular: true,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildHistory() {
     final count = loan.repayments.length;
-    // Its own Material, so the card's white background can't hide the ripple.
+    // Its own Material, so the card's background can't hide the ripple.
     return Material(
       type: MaterialType.transparency,
       child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
         tilePadding: const EdgeInsets.only(right: 12),
         childrenPadding: EdgeInsets.zero,
-        iconColor: MyColors.appColor,
-        collapsedIconColor: Colors.black38,
         title: Text(
           count == 1 ? '1 payment received' : '$count payments received',
-          style: const TextStyle(
-            color: MyColors.appColor,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppText.labelMd(color: AppColors.primary),
         ),
         children: [for (final r in loan.repayments) _buildRepaymentRow(r)],
       ),
@@ -358,18 +340,19 @@ class _LoanCard extends StatelessWidget {
         Expanded(
           child: Text(
             DateFormat('dd MMM yyyy').format(repayment.date),
-            style: const TextStyle(color: Colors.black54, fontSize: 13),
+            style: AppText.bodyMd(color: AppColors.onSurfaceVariant),
           ),
         ),
         Text(
-          '+ Tk ${repayment.amount.toStringAsFixed(2)}',
-          style: const TextStyle(
-            color: Colors.green,
-            fontWeight: FontWeight.bold,
+          '+${taka(repayment.amount)}',
+          style: AppText.labelLg(
+            color: AppColors.income,
+            weight: FontWeight.w700,
+            tabular: true,
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.delete_outline, size: 20, color: Colors.grey),
+          icon: const Icon(Icons.delete_outline, size: 20),
           tooltip: 'Delete payment',
           onPressed: () => confirmDeleteEntry(repayment),
         ),
@@ -386,26 +369,12 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      LoanStatus.unpaid => ('Unpaid', Colors.red),
-      LoanStatus.partiallyPaid => ('Partially paid', Colors.orange.shade800),
-      LoanStatus.paid => ('Paid', Colors.green.shade700),
+      LoanStatus.unpaid => ('Unpaid', AppColors.expense),
+      LoanStatus.partiallyPaid => ('Partially paid', AppColors.loan),
+      LoanStatus.paid => ('Paid', AppColors.income),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
+    return Pill(label, color: color);
   }
 }
 
@@ -451,8 +420,6 @@ class _RepaymentDialogState extends State<_RepaymentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final outstanding = _loan.outstanding.toStringAsFixed(2);
-
     return AlertDialog(
       title: Text('Payment from ${_loan.borrower}'),
       content: SingleChildScrollView(
@@ -462,10 +429,7 @@ class _RepaymentDialogState extends State<_RepaymentDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Outstanding: Tk $outstanding',
-                style: const TextStyle(color: Colors.black54),
-              ),
+              Text('Outstanding: ${taka(_loan.outstanding)}'),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _amountCtrl,
@@ -476,7 +440,7 @@ class _RepaymentDialogState extends State<_RepaymentDialog> {
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Amount received',
-                  prefixText: 'Tk ',
+                  prefixText: '৳ ',
                 ),
                 validator: (value) =>
                     _loan.repaymentError(double.tryParse(value ?? '')),
@@ -484,18 +448,21 @@ class _RepaymentDialogState extends State<_RepaymentDialog> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => _amountCtrl.text = outstanding,
+                  // A plain number, so the field can still parse it.
+                  onPressed: () =>
+                      _amountCtrl.text = _loan.outstanding.toStringAsFixed(2),
                   child: const Text('Pay in full'),
                 ),
               ),
               InkWell(
                 onTap: _pickDate,
+                borderRadius: BorderRadius.circular(12),
                 child: InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Date received',
-                    prefixIcon: Icon(Icons.calendar_today, size: 20),
+                    prefixIcon: Icon(Icons.calendar_today_outlined, size: 20),
                   ),
-                  child: Text(DateFormat('yyyy-MM-dd').format(_date)),
+                  child: Text(DateFormat('dd MMM yyyy').format(_date)),
                 ),
               ),
             ],
@@ -544,7 +511,7 @@ class _EditLoanDialogState extends State<_EditLoanDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Edit Loan'),
+      title: const Text('Edit loan'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -567,7 +534,7 @@ class _EditLoanDialogState extends State<_EditLoanDialog> {
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Amount given',
-                  prefixText: 'Tk ',
+                  prefixText: '৳ ',
                 ),
                 validator: (value) =>
                     widget.loan.amountEditError(double.tryParse(value ?? '')),
