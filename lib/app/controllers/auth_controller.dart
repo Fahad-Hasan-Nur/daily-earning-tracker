@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../theme/app_theme.dart';
 
 class AuthController extends GetxController {
   final _auth = FirebaseAuth.instance;
@@ -20,13 +21,9 @@ class AuthController extends GetxController {
         password: password.trim(),
       );
     } on FirebaseAuthException catch (e) {
-      Get.snackbar(
-        'Login Error',
-        e.message ?? e.code,
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Login Error', e.message ?? e.code);
     } catch (e) {
-      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+      showMessage('Error', e.toString());
     } finally {
       isLoading.value = false;
     }
@@ -40,13 +37,9 @@ class AuthController extends GetxController {
         password: password.trim(),
       );
     } on FirebaseAuthException catch (e) {
-      Get.snackbar(
-        'Register Error',
-        e.message ?? e.code,
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Register Error', e.message ?? e.code);
     } catch (e) {
-      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+      showMessage('Error', e.toString());
     } finally {
       isLoading.value = false;
     }
