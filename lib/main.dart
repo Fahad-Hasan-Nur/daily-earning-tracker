@@ -1,11 +1,12 @@
-import 'package:daily_income_tracker/app/controllers/theme_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'app/controllers/auth_controller.dart';
 import 'app/pages/login_page.dart';
-import 'app/pages/home_page.dart';
+import 'app/pages/main_shell.dart';
+import 'app/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,19 +22,19 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Get.put(AuthController());
-    Get.put(ThemeController());
 
     return GetMaterialApp(
       title: 'Expense Tracker',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.light(),
-      darkTheme: ThemeData.dark(),
-      themeMode: Get.find<ThemeController>().isDark.value
-          ? ThemeMode.dark
-          : ThemeMode.light,
+      theme: AppTheme.dark,
+      // Light status bar icons, since every screen is dark.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: child!,
+      ),
       home: Obx(() {
         final auth = Get.find<AuthController>();
-        return auth.user.value == null ? LoginPage() : HomePage();
+        return auth.user.value == null ? const LoginPage() : const MainShell();
       }),
     );
   }
