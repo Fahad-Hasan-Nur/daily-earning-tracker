@@ -88,14 +88,8 @@ class _HomePageState extends State<HomePage> {
                 _pad(_TodayHeader(record: record)),
                 const SizedBox(height: 10),
                 _pad(_TodayTotals(record: record)),
-                Obx(() {
-                  final totals = record.getCategoryTotals(record.records);
-                  if (totals.isEmpty) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: CategoryBreakdown(totals: totals),
-                  );
-                }),
+                // Copied so the Obx sees the list being read.
+                Obx(() => CategoryBreakdown(records: record.records.toList())),
                 const SizedBox(height: 16),
                 _pad(
                   Obx(() {

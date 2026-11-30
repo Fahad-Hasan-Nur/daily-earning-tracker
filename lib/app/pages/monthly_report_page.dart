@@ -169,7 +169,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
                       _pad(_buildMonthlyStatsHero()),
                       const SizedBox(height: 12),
                       _pad(_buildDateFilter()),
-                      _buildCategorySummary(),
+                      CategoryBreakdown(records: rangeRecords),
                       const SizedBox(height: 24),
                       _pad(
                         const SectionHeader(
@@ -380,27 +380,7 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
       padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
       child: Row(
         children: [
-          Container(
-            width: 50,
-            height: 54,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHigh,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  DateFormat('dd').format(date),
-                  style: AppText.headlineMd(tabular: true),
-                ),
-                Text(
-                  DateFormat('MMM').format(date).toUpperCase(),
-                  style: AppText.labelXs(),
-                ),
-              ],
-            ),
-          ),
+          DateTile(date),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -461,16 +441,6 @@ class _MonthlyReportPageState extends State<MonthlyReportPage> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCategorySummary() {
-    final categoryTotals = record.getCategoryTotals(rangeRecords);
-    if (categoryTotals.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: CategoryBreakdown(totals: categoryTotals),
     );
   }
 

@@ -143,7 +143,7 @@ class _YearlyReportPageState extends State<YearlyReportPage> {
                   _pad(_buildYearlySummaryCard(yearlyRecords, monthlyData)),
                   const SizedBox(height: 24),
                   _pad(_buildTrajectory(monthlyData, entries)),
-                  _buildCategorySummary(yearlyRecords),
+                  CategoryBreakdown(records: yearlyRecords),
                   const SizedBox(height: 24),
                   _pad(_buildMonthlyList(monthlyData, entries)),
                 ],
@@ -605,16 +605,6 @@ class _YearlyReportPageState extends State<YearlyReportPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildCategorySummary(List<RecordModel> yearlyRecords) {
-    final categoryTotals = record.getCategoryTotals(yearlyRecords);
-    if (categoryTotals.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: CategoryBreakdown(totals: categoryTotals),
     );
   }
 
