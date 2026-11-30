@@ -5,6 +5,7 @@ import 'package:daily_income_tracker/app/data/models/record_model.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../theme/app_theme.dart';
 
 class RecordController extends GetxController {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -257,11 +258,7 @@ class RecordController extends GetxController {
       });
       calculateYearlyTotals(); // Added to ensure yearly total updates
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to add record: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to add record: $e');
     }
   }
 
@@ -292,11 +289,7 @@ class RecordController extends GetxController {
       });
       calculateYearlyTotals();
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to save repayment: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to save repayment: $e');
     }
   }
 
@@ -321,11 +314,7 @@ class RecordController extends GetxController {
       await batch.commit();
       calculateYearlyTotals();
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to update loan: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to update loan: $e');
     }
   }
 
@@ -349,11 +338,7 @@ class RecordController extends GetxController {
       categories.add(categoryModel);
       return categoryModel;
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to save category: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to save category: $e');
       return null;
     }
   }
@@ -375,11 +360,7 @@ class RecordController extends GetxController {
         ...loaded.where((category) => category.id != CategoryModel.other().id),
       ];
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to load categories: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to load categories: $e');
     }
   }
 
@@ -397,11 +378,7 @@ class RecordController extends GetxController {
       });
       calculateYearlyTotals();
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to update record: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to update record: $e');
     }
   }
 
@@ -410,11 +387,7 @@ class RecordController extends GetxController {
       await _db.collection('records').doc(id).delete();
       calculateYearlyTotals();
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to delete record: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to delete record: $e');
     }
   }
 
@@ -436,11 +409,7 @@ class RecordController extends GetxController {
       await batch.commit();
       calculateYearlyTotals();
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to delete loan: $e',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      showMessage('Error', 'Failed to delete loan: $e');
     }
   }
 

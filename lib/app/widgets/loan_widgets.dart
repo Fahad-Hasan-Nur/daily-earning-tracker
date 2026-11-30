@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/record_controller.dart';
 import '../data/models/record_model.dart';
+import '../theme/app_theme.dart';
+import '../utils/format.dart';
 
 /// Explains the part of a balance that came from loans. Shows nothing when a
 /// period has no loan activity, so the summaries look the same without loans.
@@ -17,8 +19,8 @@ class LoanSummaryLine extends StatelessWidget {
     super.key,
     required this.given,
     required this.repaid,
-    this.color = Colors.white70,
-    this.fontSize = 13,
+    this.color = AppColors.onSurfaceVariant,
+    this.fontSize = 12,
     this.topPadding = 4,
     this.textAlign = TextAlign.center,
   });
@@ -26,8 +28,8 @@ class LoanSummaryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final parts = [
-      if (given > 0) 'Tk ${given.toStringAsFixed(2)} given',
-      if (repaid > 0) 'Tk ${repaid.toStringAsFixed(2)} repaid',
+      if (given > 0) '${taka(given)} given',
+      if (repaid > 0) '${taka(repaid)} repaid',
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
 
@@ -36,7 +38,7 @@ class LoanSummaryLine extends StatelessWidget {
       child: Text(
         'Loans: ${parts.join(' · ')}',
         textAlign: textAlign,
-        style: TextStyle(color: color, fontSize: fontSize),
+        style: AppText.bodySm(color: color).copyWith(fontSize: fontSize),
       ),
     );
   }
@@ -45,19 +47,37 @@ class LoanSummaryLine extends StatelessWidget {
 /// Asks before deleting a record, spelling out what happens to any loan it
 /// belongs to.
 void confirmDeleteEntry(RecordModel entry, {VoidCallback? onDeleted}) {
-  final record = Get.find<RecordController>();
+  Get.dialog(_DeleteEntryDialog(entry: entry, onDeleted: onDeleted));
+}
 
-  Get.defaultDialog(
-    title: 'Delete Record?',
-    middleText: record.deleteWarning(entry),
-    textConfirm: 'Delete',
-    textCancel: 'Cancel',
-    confirmTextColor: Colors.white,
-    buttonColor: Colors.red,
-    onConfirm: () async {
-      Get.back();
-      await record.deleteEntry(entry);
-      onDeleted?.call();
-    },
-  );
+class _DeleteEntryDialog extends StatelessWidget {
+  final RecordModel entry;
+  final VoidCallback? onDeleted;
+
+  const _DeleteEntryDialog({required this.entry, this.onDeleted});
+
+  @override
+  Widget build(BuildContext context) {
+    final record = Get.find<RecordController>();
+
+    return AlertDialog(
+      title: const Text('Delete record?'),
+      content: Text(record.deleteWarning(entry)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          onPressed: () async {
+            Navigator.of(context).pop();
+            await record.deleteEntry(entry);
+            onDeleted?.call();
+          },
+          child: const Text('Delete'),
+        ),
+      ],
+    );
+  }
 }
