@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
@@ -406,6 +407,43 @@ class IconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       child: Icon(icon, size: size * 0.5, color: color),
+    );
+  }
+}
+
+/// A day of the month above its short month name, such as `01` over `NOV`.
+class DateTile extends StatelessWidget {
+  final DateTime date;
+  final Color background;
+
+  const DateTile(
+    this.date, {
+    super.key,
+    this.background = AppColors.surfaceHigh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 50,
+      height: 54,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            DateFormat('dd').format(date),
+            style: AppText.headlineMd(tabular: true),
+          ),
+          Text(
+            DateFormat('MMM').format(date).toUpperCase(),
+            style: AppText.labelXs(),
+          ),
+        ],
+      ),
     );
   }
 }

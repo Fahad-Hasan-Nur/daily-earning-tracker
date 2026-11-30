@@ -119,14 +119,8 @@ class _DateReportPageState extends State<DateReportPage> {
               ),
             ),
           ),
-          Obx(() {
-            final totals = record.getCategoryTotals(dateRecords);
-            if (totals.isEmpty) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: CategoryBreakdown(totals: totals),
-            );
-          }),
+          // Copied so the Obx sees the list being read.
+          Obx(() => CategoryBreakdown(records: dateRecords.toList())),
           const SizedBox(height: 24),
           _pad(
             Obx(
